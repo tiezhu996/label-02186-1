@@ -124,23 +124,35 @@ function handleLogout() {
   })
 }
 
+function syncMenuState() {
+  const path = currentRoute.path
+  for (const [key, menuPath] of Object.entries(menuPathMap.value)) {
+    if (path === menuPath) {
+      selectedKeys.value = [key]
+      const parent = userStore.menus.find((m: MenuItem) =>
+        m.children?.some((c) => c.key === key)
+      )
+      if (parent && !openKeys.value.includes(parent.key)) {
+        openKeys.value = [parent.key]
+      }
+      break
+    }
+  }
+}
+
 watch(
   () => currentRoute.path,
-  (path) => {
-    for (const [key, menuPath] of Object.entries(menuPathMap.value)) {
-      if (path === menuPath) {
-        selectedKeys.value = [key]
-        const parent = userStore.menus.find((m: MenuItem) =>
-          m.children?.some((c) => c.key === key)
-        )
-        if (parent && !openKeys.value.includes(parent.key)) {
-          openKeys.value = [...openKeys.value, parent.key]
-        }
-        break
-      }
-    }
+  () => {
+    syncMenuState()
   },
   { immediate: true }
+)
+
+watch(
+  () => userStore.menus,
+  () => {
+    syncMenuState()
+  }
 )
 
 if (!userStore.userInfo) {
