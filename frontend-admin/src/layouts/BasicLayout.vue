@@ -83,8 +83,14 @@ const currentRoute = useRoute()
 const userStore = useUserStore()
 
 const collapsed = ref(false)
-const selectedKeys = ref<string[]>([])
-const openKeys = ref<string[]>([])
+const selectedKeys = computed({
+  get: () => userStore.selectedKeys,
+  set: (val: string[]) => { userStore.selectedKeys = val }
+})
+const openKeys = computed({
+  get: () => userStore.openKeys,
+  set: (val: string[]) => { userStore.openKeys = val }
+})
 
 const iconMap: Record<string, any> = {
   DashboardOutlined,
@@ -125,20 +131,9 @@ function handleLogout() {
 }
 
 watch(
-  () => currentRoute.path,
-  (path) => {
-    for (const [key, menuPath] of Object.entries(menuPathMap.value)) {
-      if (path === menuPath) {
-        selectedKeys.value = [key]
-        const parent = userStore.menus.find((m: MenuItem) =>
-          m.children?.some((c) => c.key === key)
-        )
-        if (parent && !openKeys.value.includes(parent.key)) {
-          openKeys.value = [...openKeys.value, parent.key]
-        }
-        break
-      }
-    }
+  [() => currentRoute.path, () => userStore.menus],
+  ([path]) => {
+    userStore.updateMenuStatusByPath(path)
   },
   { immediate: true }
 )

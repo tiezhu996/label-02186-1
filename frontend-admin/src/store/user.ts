@@ -71,6 +71,8 @@ export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
   const userInfo = ref<UserInfo | null>(null)
   const menus = ref<MenuItem[]>([])
+  const selectedKeys = ref<string[]>([])
+  const openKeys = ref<string[]>([])
 
   async function login(username: string, password: string) {
     const t = fakeTokens[username]
@@ -92,12 +94,48 @@ export const useUserStore = defineStore('user', () => {
     menus.value = isAdmin ? adminMenus : operatorMenus
   }
 
+  function updateMenuStatusByPath(path: string) {
+    if (!menus.value.length) return
+    
+    const menuPathMap: Record<string, string> = {}
+    menus.value.forEach((menu: MenuItem) => {
+      if (menu.path) menuPathMap[menu.key] = menu.path
+      menu.children?.forEach((child) => {
+        if (child.path) menuPathMap[child.key] = child.path
+      })
+    })
+
+    for (const [key, menuPath] of Object.entries(menuPathMap)) {
+      if (path === menuPath) {
+        selectedKeys.value = [key]
+        const parent = menus.value.find((m: MenuItem) =>
+          m.children?.some((c) => c.key === key)
+        )
+        openKeys.value = parent ? [parent.key] : []
+        break
+      }
+    }
+  }
+
   function logout() {
     token.value = ''
     userInfo.value = null
     menus.value = []
+    selectedKeys.value = []
+    openKeys.value = []
     localStorage.removeItem('token')
   }
 
-  return { token, userInfo, menus, login, getUserInfo, getMenus, logout }
+  return { 
+    token, 
+    userInfo, 
+    menus, 
+    selectedKeys, 
+    openKeys, 
+    login, 
+    getUserInfo, 
+    getMenus, 
+    updateMenuStatusByPath,
+    logout 
+  }
 })
