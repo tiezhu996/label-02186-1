@@ -125,8 +125,9 @@ function handleLogout() {
 }
 
 watch(
-  () => currentRoute.path,
-  (path) => {
+  () => [currentRoute.path, userStore.menus] as const,
+  ([path]) => {
+    if (!userStore.menus.length) return
     for (const [key, menuPath] of Object.entries(menuPathMap.value)) {
       if (path === menuPath) {
         selectedKeys.value = [key]
@@ -140,11 +141,13 @@ watch(
       }
     }
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 )
 
 if (!userStore.userInfo) {
   userStore.getUserInfo()
+}
+if (!userStore.menus.length) {
   userStore.getMenus()
 }
 </script>
