@@ -106,6 +106,21 @@ const menuPathMap = computed(() => {
   return map
 })
 
+function syncMenuState(path: string) {
+  for (const [key, menuPath] of Object.entries(menuPathMap.value)) {
+    if (path === menuPath) {
+      selectedKeys.value = [key]
+      const parent = userStore.menus.find((m: MenuItem) =>
+        m.children?.some((c) => c.key === key)
+      )
+      if (parent && !openKeys.value.includes(parent.key)) {
+        openKeys.value = [...openKeys.value, parent.key]
+      }
+      break
+    }
+  }
+}
+
 function handleMenuClick({ key }: { key: string }) {
   const path = menuPathMap.value[key]
   if (path) router.push(path)
@@ -125,28 +140,21 @@ function handleLogout() {
 }
 
 watch(
-  () => currentRoute.path,
-  (path) => {
-    for (const [key, menuPath] of Object.entries(menuPathMap.value)) {
-      if (path === menuPath) {
-        selectedKeys.value = [key]
-        const parent = userStore.menus.find((m: MenuItem) =>
-          m.children?.some((c) => c.key === key)
-        )
-        if (parent && !openKeys.value.includes(parent.key)) {
-          openKeys.value = [...openKeys.value, parent.key]
-        }
-        break
-      }
-    }
+  [() => currentRoute.path, menuPathMap],
+  ([path]) => {
+    syncMenuState(path)
   },
   { immediate: true }
 )
 
-if (!userStore.userInfo) {
-  userStore.getUserInfo()
-  userStore.getMenus()
+async function initStore() {
+  if (!userStore.userInfo) {
+    await userStore.getUserInfo()
+    await userStore.getMenus()
+  }
+  syncMenuState(currentRoute.path)
 }
+initStore()
 </script>
 
 <style scoped>
